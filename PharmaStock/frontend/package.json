@@ -1,0 +1,13 @@
+{
+  "name": "pharmastock-frontend",
+  "version": "1.0.0",
+  "description": "Frontend for PharmaStock application",
+  "main": "index.html",
+  "scripts": {
+    "dev": "live-server --port=8080",
+    "build": "echo 'No build process needed for static site'"
+  },
+  "devDependencies": {
+    "live-server": "^1.2.2"
+  }
+}

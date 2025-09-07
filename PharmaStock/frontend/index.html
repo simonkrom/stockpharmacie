@@ -1,0 +1,1315 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PharmaStock - Gestion de Stock</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+    <!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PharmaStock - Gestion de Stock</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/qrcode@1.5.1/build/qrcode.min.js"></script>
+    <style>
+        :root {
+            --vert: #28a745;
+            --orange: #fd7e14;
+            --rouge: #dc3545;
+        }
+        .alert-vert {
+            background-color: rgba(40, 167, 69, 0.1);
+            border-left: 4px solid var(--vert);
+        }
+        .alert-orange {
+            background-color: rgba(253, 126, 20, 0.1);
+            border-left: 4px solid var(--orange);
+        }
+        .alert-rouge {
+            background-color: rgba(220, 53, 69, 0.1);
+            border-left: 4px solid var(--rouge);
+        }
+        .sidebar {
+            min-height: 100vh;
+            box-shadow: 0 0 10px rgba(0, 0, 0, 0.1);
+        }
+        .main-content {
+            padding: 20px;
+        }
+        .medicament-card {
+            transition: transform 0.2s;
+        }
+        .medicament-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+        }
+        .qr-scanner {
+            border: 2px dashed #ccc;
+            border-radius: 8px;
+            padding: 20px;
+            text-align: center;
+            cursor: pointer;
+        }
+        .qr-scanner:hover {
+            background-color: #f8f9fa;
+        }
+        .role-badge {
+            font-size: 0.75rem;
+        }
+        #video-container {
+            width: 100%;
+            max-width: 500px;
+            margin: 0 auto;
+            display: none;
+        }
+        #video {
+            width: 100%;
+            border-radius: 8px;
+        }
+        .notification-badge {
+            position: absolute;
+            top: -5px;
+            right: -5px;
+            background-color: red;
+            color: white;
+            border-radius: 50%;
+            width: 20px;
+            height: 20px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 12px;
+        }
+        .qrcode-img {
+            width: 100px;
+            height: 100px;
+            cursor: pointer;
+            transition: transform 0.3s;
+        }
+        .qrcode-img:hover {
+            transform: scale(1.5);
+        }
+        .notification-toast {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            z-index: 1050;
+        }
+    </style>
+</head>
+<body>
+    <!-- Navigation -->
+    <nav class="navbar navbar-expand-lg navbar-dark bg-dark">
+        <div class="container-fluid">
+            <a class="navbar-brand" href="#">
+                <i class="fas fa-pills me-2"></i>PharmaStock
+            </a>
+            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
+                <span class="navbar-toggler-icon"></span>
+            </button>
+            <div class="collapse navbar-collapse" id="navbarNav">
+                <ul class="navbar-nav me-auto">
+                    <li class="nav-item">
+                        <a class="nav-link active" href="#" data-page="dashboard">
+                            <i class="fas fa-home me-1"></i>Tableau de bord
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="#" data-page="medicaments">
+                            <i class="fas fa-pills me-1"></i>Médicaments
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="#" data-page="historique">
+                            <i class="fas fa-history me-1"></i>Historique
+                        </a>
+                    </li>
+                    <li class="nav-item admin-only">
+                        <a class="nav-link" href="#" data-page="utilisateurs">
+                            <i class="fas fa-users-cog me-1"></i>Utilisateurs
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="#" data-page="scanner">
+                            <i class="fas fa-qrcode me-1"></i>Scanner
+                        </a>
+                    </li>
+                </ul>
+                <ul class="navbar-nav">
+                    <li class="nav-item dropdown">
+                        <a class="nav-link dropdown-toggle" href="#" id="navbarDropdown" role="button" data-bs-toggle="dropdown">
+                            <i class="fas fa-user me-1"></i>
+                            <span id="current-user">Admin</span>
+                            <span class="badge bg-secondary ms-1" id="current-role">Administrateur</span>
+                        </a>
+                        <ul class="dropdown-menu dropdown-menu-end">
+                            <li><a class="dropdown-item" href="#" data-bs-toggle="modal" data-bs-target="#notificationsModal">
+                                <i class="fas fa-bell me-2"></i>Notifications
+                                <span class="notification-badge" id="notification-count">3</span>
+                            </a></li>
+                            <li><a class="dropdown-item" href="#" data-bs-toggle="modal" data-bs-target="#profileModal">
+                                <i class="fas fa-user-cog me-2"></i>Profil
+                            </a></li>
+                            <li><hr class="dropdown-divider"></li>
+                            <li><a class="dropdown-item" href="#" id="logout-btn">
+                                <i class="fas fa-sign-out-alt me-2"></i>Déconnexion
+                            </a></li>
+                        </ul>
+                    </li>
+                </ul>
+            </div>
+        </div>
+    </nav>
+
+    <div class="container-fluid mt-4">
+        <!-- Pages de l'application -->
+        <div id="page-dashboard" class="page-content">
+            <div class="d-flex justify-content-between flex-wrap flex-md-nowrap align-items-center pt-3 pb-2 mb-3 border-bottom">
+                <h1 class="h2">Tableau de bord</h1>
+                <div class="btn-toolbar mb-2 mb-md-0">
+                    <div class="btn-group me-2">
+                        <button type="button" class="btn btn-sm btn-outline-secondary" id="export-btn">
+                            <i class="fas fa-download me-1"></i> Exporter
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Alertes -->
+            <div class="alert alert-warning d-flex align-items-center" role="alert">
+                <i class="fas fa-exclamation-triangle me-2"></i>
+                <div id="alert-message">3 médicaments approchent de leur date de péremption</div>
+            </div>
+
+            <!-- Cards d'alertes -->
+            <div class="row mb-4">
+                <div class="col-md-4">
+                    <div class="card alert-rouge">
+                        <div class="card-body">
+                            <div class="d-flex justify-content-between">
+                                <h5 class="card-title">Péremption critique</h5>
+                                <span class="badge bg-danger" id="critical-count">3</span>
+                            </div>
+                            <p class="card-text">Médicaments à renouveler d'urgence</p>
+                            <a href="#" class="btn btn-sm btn-outline-danger">Voir détails</a>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-4">
+                    <div class="card alert-orange">
+                        <div class="card-body">
+                            <div class="d-flex justify-content-between">
+                                <h5 class="card-title">Péremption proche</h5>
+                                <span class="badge bg-warning" id="warning-count">5</span>
+                            </div>
+                            <p class="card-text">Médicaments à surveiller</p>
+                            <a href="#" class="btn btn-sm btn-outline-warning">Voir détails</a>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-4">
+                    <div class="card alert-vert">
+                        <div class="card-body">
+                            <div class="d-flex justify-content-between">
+                                <h5 class="card-title">Stock normal</h5>
+                                <span class="badge bg-success" id="normal-count">42</span>
+                            </div>
+                            <p class="card-text">Médicaments en bon état</p>
+                            <a href="#" class="btn btn-sm btn-outline-success">Voir détails</a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Liste des médicaments -->
+            <div class="card mb-4">
+                <div class="card-header d-flex justify-content-between align-items-center">
+                    <h5 class="mb-0">Inventaire des médicaments</h5>
+                    <button class="btn btn-primary btn-sm admin-only" data-bs-toggle="modal" data-bs-target="#addMedicamentModal">
+                        <i class="fas fa-plus me-1"></i> Ajouter médicament
+                    </button>
+                </div>
+                <div class="card-body">
+                    <div class="table-responsive">
+                        <table class="table table-hover" id="medicaments-table">
+                            <thead>
+                                <tr>
+                                    <th>Nom</th>
+                                    <th>Lot</th>
+                                    <th>Quantité</th>
+                                    <th>Date de péremption</th>
+                                    <th>État</th>
+                                    <th>QR Code</th>
+                                    <th>Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <!-- Rempli dynamiquement par JavaScript -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Historique récent -->
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="mb-0">Historique récent des sorties</h5>
+                </div>
+                <div class="card-body">
+                    <div class="table-responsive">
+                        <table class="table table-sm" id="history-table">
+                            <thead>
+                                <tr>
+                                    <th>Date/Heure</th>
+                                    <th>Médicament</th>
+                                    <th>Lot</th>
+                                    <th>Quantité</th>
+                                    <th>Utilisateur</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <!-- Rempli dynamiquement par JavaScript -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Page Médicaments -->
+        <div id="page-medicaments" class="page-content" style="display: none;">
+            <div class="d-flex justify-content-between flex-wrap flex-md-nowrap align-items-center pt-3 pb-2 mb-3 border-bottom">
+                <h1 class="h2">Gestion des médicaments</h1>
+                <button class="btn btn-primary admin-only" data-bs-toggle="modal" data-bs-target="#addMedicamentModal">
+                    <i class="fas fa-plus me-1"></i> Nouveau médicament
+                </button>
+            </div>
+
+            <div class="row mb-3">
+                <div class="col-md-6">
+                    <div class="input-group">
+                        <input type="text" class="form-control" placeholder="Rechercher un médicament..." id="search-medicament">
+                        <button class="btn btn-outline-secondary" type="button">
+                            <i class="fas fa-search"></i>
+                        </button>
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <select class="form-select" id="filter-status">
+                        <option value="">Tous les statuts</option>
+                        <option value="normal">Normal</option>
+                        <option value="warning">Alerte orange</option>
+                        <option value="critical">Alerte rouge</option>
+                    </select>
+                </div>
+                <div class="col-md-3">
+                    <button class="btn btn-outline-secondary w-100" id="export-medicaments">
+                        <i class="fas fa-file-export me-1"></i> Exporter
+                    </button>
+                </div>
+            </div>
+
+            <div class="table-responsive">
+                <table class="table table-striped table-hover">
+                    <thead>
+                        <tr>
+                            <th>Nom</th>
+                            <th>Code</th>
+                            <th>Lot</th>
+                            <th>Quantité</th>
+                            <th>Date de péremption</th>
+                            <th>Statut</th>
+                            <th>QR Code</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody id="medicaments-full-table">
+                        <!-- Rempli dynamiquement par JavaScript -->
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- Page Historique -->
+        <div id="page-historique" class="page-content" style="display: none;">
+            <div class="d-flex justify-content-between flex-wrap flex-md-nowrap align-items-center pt-3 pb-2 mb-3 border-bottom">
+                <h1 class="h2">Historique des sorties</h1>
+                <button class="btn btn-outline-secondary" id="export-history">
+                    <i class="fas fa-file-export me-1"></i> Exporter
+                </button>
+            </div>
+
+            <div class="row mb-3">
+                <div class="col-md-3">
+                    <label for="history-start-date" class="form-label">Date de début</label>
+                    <input type="date" class="form-control" id="history-start-date">
+                </div>
+                <div class="col-md-3">
+                    <label for="history-end-date" class="form-label">Date de fin</label>
+                    <input type="date" class="form-control" id="history-end-date">
+                </div>
+                <div class="col-md-3">
+                    <label for="history-user" class="form-label">Utilisateur</label>
+                    <select class="form-select" id="history-user">
+                        <option value="">Tous les utilisateurs</option>
+                        <!-- Rempli dynamiquement -->
+                    </select>
+                </div>
+                <div class="col-md-3">
+                    <label for="history-medicament" class="form-label">Médicament</label>
+                    <select class="form-select" id="history-medicament">
+                        <option value="">Tous les médicaments</option>
+                        <!-- Rempli dynamiquement -->
+                    </select>
+                </div>
+            </div>
+
+            <div class="table-responsive">
+                <table class="table table-striped">
+                    <thead>
+                        <tr>
+                            <th>Date/Heure</th>
+                            <th>Médicament</th>
+                            <th>Lot</th>
+                            <th>Quantité</th>
+                            <th>Utilisateur</th>
+                        </tr>
+                    </thead>
+                    <tbody id="history-full-table">
+                        <!-- Rempli dynamiquement -->
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- Page Utilisateurs -->
+        <div id="page-utilisateurs" class="page-content" style="display: none;">
+            <div class="d-flex justify-content-between flex-wrap flex-md-nowrap align-items-center pt-3 pb-2 mb-3 border-bottom">
+                <h1 class="h2">Gestion des utilisateurs</h1>
+                <button class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#addUserModal">
+                    <i class="fas fa-user-plus me-1"></i> Nouvel utilisateur
+                </button>
+            </div>
+
+            <div class="table-responsive">
+                <table class="table table-striped">
+                    <thead>
+                        <tr>
+                            <th>Nom</th>
+                            <th>Email</th>
+                            <th>Rôle</th>
+                            <th>Date d'inscription</th>
+                            <th>Statut</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody id="users-table">
+                        <!-- Rempli dynamiquement -->
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- Page Scanner -->
+        <div id="page-scanner" class="page-content" style="display: none;">
+            <div class="d-flex justify-content-between flex-wrap flex-md-nowrap align-items-center pt-3 pb-2 mb-3 border-bottom">
+                <h1 class="h2">Scanner un médicament</h1>
+            </div>
+
+            <div class="row">
+                <div class="col-md-8">
+                    <div class="card">
+                        <div class="card-header">
+                            <h5 class="card-title">Scan du QR Code</h5>
+                        </div>
+                        <div class="card-body text-center">
+                            <div id="video-container">
+                                <video id="video" autoplay playsinline></video>
+                            </div>
+                            <div id="scan-instructions">
+                                <i class="fas fa-camera fa-3x mb-3 text-muted"></i>
+                                <p>Cliquez sur le bouton ci-dessous pour commencer le scan</p>
+                                <button class="btn btn-primary btn-lg" id="start-scan">Démarrer le scan</button>
+                            </div>
+                            <div id="scan-result" class="mt-3 d-none">
+                                <h6>Résultat du scan:</h6>
+                                <pre id="scan-data"></pre>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-4">
+                    <div class="card">
+                        <div class="card-header">
+                            <h5 class="card-title">Détails du médicament</h5>
+                        </div>
+                        <div class="card-body">
+                            <form id="scan-form">
+                                <div class="mb-3">
+                                    <label for="scan-medicament" class="form-label">Médicament</label>
+                                    <input type="text" class="form-control" id="scan-medicament" readonly>
+                                </div>
+                                <div class="mb-3">
+                                    <label for="scan-lot" class="form-label">Numéro de lot</label>
+                                    <input type="text" class="form-control" id="scan-lot" readonly>
+                                </div>
+                                <div class="mb-3">
+                                    <label for="scan-quantity" class="form-label">Quantité à sortir</label>
+                                    <input type="number" class="form-control" id="scan-quantity" min="1" value="1">
+                                </div>
+                                <div class="mb-3">
+                                    <label for="scan-user" class="form-label">Utilisateur</label>
+                                    <input type="text" class="form-control" id="scan-user" value="Dr. Martin Dupont" readonly>
+                                </div>
+                                <button type="submit" class="btn btn-success w-100" disabled id="scan-submit">
+                                    <i class="fas fa-check me-1"></i> Enregistrer la sortie
+                                </button>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modals -->
+    <div class="modal fade" id="loginModal" tabindex="-1" data-bs-backdrop="static" data-bs-keyboard="false">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header bg-dark text-white">
+                    <h5 class="modal-title">Connexion à PharmaStock</h5>
+                </div>
+                <div class="modal-body">
+                    <form id="login-form">
+                        <div class="mb-3">
+                            <label for="login-email" class="form-label">Email</label>
+                            <input type="email" class="form-control" id="login-email" required>
+                        </div>
+                        <div class="mb-3">
+                            <label for="login-password" class="form-label">Mot de passe</label>
+                            <input type="password" class="form-control" id="login-password" required>
+                        </div>
+                        <div class="mb-3 form-check">
+                            <input type="checkbox" class="form-check-input" id="remember-me">
+                            <label class="form-check-label" for="remember-me">Se souvenir de moi</label>
+                        </div>
+                    </form>
+                    <div class="alert alert-danger d-none" id="login-error"></div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-primary" id="login-btn">Se connecter</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal pour ajouter un médicament -->
+    <div class="modal fade" id="addMedicamentModal" tabindex="-1">
+        <div class="modal-dialog modal-lg">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title">Ajouter un médicament</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    <form id="add-medicament-form">
+                        <div class="row">
+                            <div class="col-md-6">
+                                <div class="mb-3">
+                                    <label for="med-name" class="form-label">Nom du médicament</label>
+                                    <input type="text" class="form-control" id="med-name" required>
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <div class="mb-3">
+                                    <label for="med-code" class="form-label">Code</label>
+                                    <input type="text" class="form-control" id="med-code" required>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="row">
+                            <div class="col-md-6">
+                                <div class="mb-3">
+                                    <label for="med-lot" class="form-label">Numéro de lot</label>
+                                    <input type="text" class="form-control" id="med-lot" required>
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <div class="mb-3">
+                                    <label for="med-quantity" class="form-label">Quantité</label>
+                                    <input type="number" class="form-control" id="med-quantity" min="1" required>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="row">
+                            <div class="col-md-6">
+                                <div class="mb-3">
+                                    <label for="med-expiry" class="form-label">Date de péremption</label>
+                                    <input type="date" class="form-control" id="med-expiry" required>
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <div class="mb-3">
+                                    <label class="form-label">QR Code</label>
+                                    <div id="qrcode-preview" class="border p-2 text-center">
+                                        <p class="text-muted">Le QR Code sera généré après l'ajout</p>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </form>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Annuler</button>
+                    <button type="button" class="btn btn-primary" id="save-medicament">Enregistrer</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal pour ajouter un utilisateur -->
+    <div class="modal fade" id="addUserModal" tabindex="-1">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title">Ajouter un utilisateur</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    <form id="add-user-form">
+                        <div class="row">
+                            <div class="col-md-6">
+                                <div class="mb-3">
+                                    <label for="user-firstname" class="form-label">Prénom</label>
+                                    <input type="text" class="form-control" id="user-firstname" required>
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <div class="mb-3">
+                                    <label for="user-lastname" class="form-label">Nom</label>
+                                    <input type="text" class="form-control" id="user-lastname" required>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="mb-3">
+                            <label for="user-email" class="form-label">Email</label>
+                            <input type="email" class="form-control" id="user-email" required>
+                        </div>
+                        <div class="mb-3">
+                            <label for="user-password" class="form-label">Mot de passe</label>
+                            <input type="password" class="form-control" id="user-password" required>
+                        </div>
+                        <div class="mb-3">
+                            <label for="user-role" class="form-label">Rôle</label>
+                            <select class="form-select" id="user-role" required>
+                                <option value="">Sélectionner un rôle</option>
+                                <option value="admin">Administrateur</option>
+                                <option value="medecin_travail">Médecin du travail</option>
+                                <option value="medecin_site">Médecin sur site</option>
+                                <option value="infirmiere">Infirmière</option>
+                            </select>
+                        </div>
+                    </form>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Annuler</button>
+                    <button type="button" class="btn btn-primary" id="save-user">Enregistrer</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal pour afficher un QR Code en grand -->
+    <div class="modal fade" id="qrcodeModal" tabindex="-1">
+        <div class="modal-dialog modal-sm">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title">QR Code du médicament</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body text-center">
+                    <img id="qrcode-full" src="" alt="QR Code" class="img-fluid">
+                    <p class="mt-2" id="qrcode-info"></p>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Fermer</button>
+                    <button type="button" class="btn btn-primary" id="download-qrcode">Télécharger</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Zone de notification Toast -->
+    <div class="notification-toast">
+        <div class="toast" role="alert" aria-live="assertive" aria-atomic="true" data-bs-autohide="true" data-bs-delay="5000">
+            <div class="toast-header">
+                <strong class="me-auto" id="toast-title">Notification</strong>
+                <small>à l'instant</small>
+                <button type="button" class="btn-close" data-bs-dismiss="toast" aria-label="Close"></button>
+            </div>
+            <div class="toast-body" id="toast-message">
+                <!-- Message de notification -->
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        // Données simulées pour la démonstration
+        const mockData = {
+            users: [
+                { id: 1, nom: "Admin", prenom: "System", email: "admin@pharmastock.com", password: "admin123", role: "admin", date_inscription: "2023-01-15", actif: true },
+                { id: 2, nom: "Martin", prenom: "Dupont", email: "m.dupont@entreprise.com", password: "medecin123", role: "medecin_travail", date_inscription: "2023-03-20", actif: true },
+                { id: 3, nom: "Leroy", prenom: "Marie", email: "m.leroy@entreprise.com", password: "infirmiere123", role: "infirmiere", date_inscription: "2023-05-10", actif: true }
+            ],
+            medicaments: [
+                { id: 1, nom: "Paracétamol 500mg", code: "PCT-500", lot: "PCT-2023-001", quantity: 15, expiry: "2023-10-15", qrCode: "PCT-2023-001" },
+                { id: 2, nom: "Ibuprofène 400mg", code: "IBU-400", lot: "IBU-2023-002", quantity: 22, expiry: "2024-02-20", qrCode: "IBU-2023-002" },
+                { id: 3, nom: "Amoxicilline 250mg", code: "AMX-250", lot: "AMX-2023-003", quantity: 8, expiry: "2025-06-15", qrCode: "AMX-2023-003" },
+                { id: 4, nom: "Aspirine 500mg", code: "ASP-500", lot: "ASP-2023-004", quantity: 30, expiry: "2023-11-30", qrCode: "ASP-2023-004" },
+                { id: 5, nom: "Vitamine C 1000mg", code: "VIT-C-1000", lot: "VIT-2023-005", quantity: 25, expiry: "2024-12-01", qrCode: "VIT-2023-005" }
+            ],
+            transactions: [
+                { id: 1, medicament: "Paracétamol 500mg", lot: "PCT-2023-001", quantity: 2, user: "Inf. Marie Leroy", timestamp: "2023-09-12 14:32" },
+                { id: 2, medicament: "Ibuprofène 400mg", lot: "IBU-2023-002", quantity: 1, user: "Dr. Martin Dupont", timestamp: "2023-09-12 11:15" },
+                { id: 3, medicament: "Amoxicilline 250mg", lot: "AMX-2023-003", quantity: 1, user: "Inf. Marie Leroy", timestamp: "2023-09-11 16:45" },
+                { id: 4, medicament: "Aspirine 500mg", lot: "ASP-2023-004", quantity: 3, user: "Dr. Martin Dupont", timestamp: "2023-09-10 09:20" },
+                { id: 5, medicament: "Vitamine C 1000mg", lot: "VIT-2023-005", quantity: 2, user: "Inf. Marie Leroy", timestamp: "2023-09-09 15:40" }
+            ],
+            notifications: [
+                { id: 1, message: "Paracétamol 500mg (Lot: PCT-2023-001) arrive à expiration dans moins de 5 mois", type: "warning", read: false, timestamp: "2023-09-12 08:30" },
+                { id: 2, message: "Aspirine 500mg (Lot: ASP-2023-004) arrive à expiration dans moins de 5 mois", type: "warning", read: false, timestamp: "2023-09-11 14:15" },
+                { id: 3, message: "Ibuprofène 400mg (Lot: IBU-2023-002) arrive à expiration dans moins de 8 mois", type: "info", read: false, timestamp: "2023-09-10 10:05" }
+            ]
+        };
+
+        // Rôles et permissions
+        const roles = {
+            admin: { name: "Administrateur", permissions: ["all"] },
+            medecin_travail: { name: "Médecin du travail", permissions: ["view_medicaments", "manage_medicaments", "view_history", "scan"] },
+            medecin_site: { name: "Médecin sur site", permissions: ["view_medicaments", "scan"] },
+            infirmiere: { name: "Infirmière", permissions: ["view_medicaments", "scan"] }
+        };
+
+        // État de l'application
+        let currentUser = null;
+        let currentPage = "dashboard";
+        let videoStream = null;
+        let currentScanResult = null;
+
+        // Initialisation de l'application
+        document.addEventListener('DOMContentLoaded', function() {
+            // Afficher le modal de connexion au chargement
+            const loginModal = new bootstrap.Modal(document.getElementById('loginModal'));
+            loginModal.show();
+
+            // Gestionnaire de connexion
+            document.getElementById('login-btn').addEventListener('click', handleLogin);
+
+            // Gestionnaire de déconnexion
+            document.getElementById('logout-btn').addEventListener('click', handleLogout);
+
+            // Navigation entre les pages
+            document.querySelectorAll('[data-page]').forEach(link => {
+                link.addEventListener('click', function(e) {
+                    e.preventDefault();
+                    const page = this.getAttribute('data-page');
+                    showPage(page);
+                });
+            });
+
+            // Gestionnaire pour le scan
+            document.getElementById('start-scan').addEventListener('click', startScan);
+            document.getElementById('scan-form').addEventListener('submit', processScan);
+
+            // Gestionnaire pour l'ajout de médicament
+            document.getElementById('save-medicament').addEventListener('click', addMedicament);
+
+            // Gestionnaire pour l'ajout d'utilisateur
+            document.getElementById('save-user').addEventListener('click', addUser);
+
+            // Simulation de données
+            populateMedicamentsTable();
+            populateHistoryTable();
+            populateUsersTable();
+            updateAlertCounts();
+
+            // Vérifier les médicaments à expiration
+            checkExpiryNotifications();
+        });
+
+        // Fonction de connexion
+        function handleLogin() {
+            const email = document.getElementById('login-email').value;
+            const password = document.getElementById('login-password').value;
+            const errorDiv = document.getElementById('login-error');
+
+            // Simulation de vérification (en production, cela serait fait côté serveur)
+            const user = mockData.users.find(u => u.email === email && u.password === password);
+            
+            if (user) {
+                currentUser = user;
+                document.getElementById('current-user').textContent = `${user.prenom} ${user.nom}`;
+                document.getElementById('current-role').textContent = roles[user.role].name;
+                document.getElementById('scan-user').value = `${user.prenom} ${user.nom}`;
+                
+                // Ajuster les éléments en fonction du rôle
+                adjustUIForRole(user.role);
+                
+                // Fermer le modal de connexion
+                const loginModal = bootstrap.Modal.getInstance(document.getElementById('loginModal'));
+                loginModal.hide();
+                
+                // Afficher une notification de bienvenue
+                showNotification(`Bienvenue, ${user.prenom} ${user.nom}`, 'success');
+            } else {
+                errorDiv.textContent = "Email ou mot de passe incorrect";
+                errorDiv.classList.remove('d-none');
+            }
+        }
+
+        // Fonction de déconnexion
+        function handleLogout() {
+            currentUser = null;
+            const loginModal = new bootstrap.Modal(document.getElementById('loginModal'));
+            loginModal.show();
+        }
+
+        // Ajuster l'UI en fonction du rôle
+        function adjustUIForRole(role) {
+            // Masquer/montrer les éléments admin
+            const adminElements = document.querySelectorAll('.admin-only');
+            if (role === 'admin' || role === 'medecin_travail') {
+                adminElements.forEach(el => el.style.display = 'block');
+            } else {
+                adminElements.forEach(el => el.style.display = 'none');
+            }
+        }
+
+        // Afficher une page spécifique
+        function showPage(page) {
+            // Masquer toutes les pages
+            document.querySelectorAll('.page-content').forEach(p => {
+                p.style.display = 'none';
+            });
+            
+            // Afficher la page demandée
+            document.getElementById(`page-${page}`).style.display = 'block';
+            currentPage = page;
+            
+            // Mettre à jour la navigation
+            document.querySelectorAll('.nav-link').forEach(link => {
+                link.classList.remove('active');
+            });
+            document.querySelector(`[data-page="${page}"]`).classList.add('active');
+            
+            // Actions spécifiques à chaque page
+            if (page === 'historique') {
+                populateHistoryFullTable();
+            } else if (page === 'utilisateurs') {
+                populateUsersTable();
+            }
+        }
+
+        // Remplir le tableau des médicaments
+        function populateMedicamentsTable() {
+            const tableBody = document.querySelector('#medicaments-table tbody');
+            const fullTableBody = document.querySelector('#medicaments-full-table');
+            tableBody.innerHTML = '';
+            fullTableBody.innerHTML = '';
+            
+            mockData.medicaments.forEach(med => {
+                const status = getExpiryStatus(med.expiry);
+                const row = document.createElement('tr');
+                row.classList.add(`alert-${status.class}`);
+                
+                row.innerHTML = `
+                    <td>${med.nom}</td>
+                    <td>${med.lot}</td>
+                    <td>${med.quantity}</td>
+                    <td>${formatDate(med.expiry)}</td>
+                    <td><span class="badge bg-${status.color}">${status.text}</span></td>
+                    <td class="text-center">
+                        <img src="${generateQRCode(med.qrCode)}" alt="QR Code" class="qrcode-img" data-bs-toggle="modal" data-bs-target="#qrcodeModal" data-med="${med.nom}" data-lot="${med.lot}" data-qrcode="${med.qrCode}">
+                    </td>
+                    <td>
+                        <button class="btn btn-sm btn-outline-primary" data-bs-toggle="modal" data-bs-target="#scanModal">
+                            <i class="fas fa-qrcode"></i> Sortir
+                        </button>
+                    </td>
+                `;
+                
+                tableBody.appendChild(row.cloneNode(true));
+                fullTableBody.appendChild(row);
+            });
+            
+            // Ajouter les écouteurs d'événements pour les QR codes
+            document.querySelectorAll('.qrcode-img').forEach(img => {
+                img.addEventListener('click', function() {
+                    const med = this.getAttribute('data-med');
+                    const lot = this.getAttribute('data-lot');
+                    const qrData = this.getAttribute('data-qrcode');
+                    
+                    document.getElementById('qrcode-full').src = generateQRCode(qrData);
+                    document.getElementById('qrcode-info').textContent = `${med} - Lot: ${lot}`;
+                });
+            });
+        }
+
+        // Remplir le tableau d'historique
+        function populateHistoryTable() {
+            const tableBody = document.querySelector('#history-table tbody');
+            tableBody.innerHTML = '';
+            
+            mockData.transactions.slice(0, 5).forEach(trans => {
+                const row = document.createElement('tr');
+                row.innerHTML = `
+                    <td>${trans.timestamp}</td>
+                    <td>${trans.medicament}</td>
+                    <td>${trans.lot}</td>
+                    <td>${trans.quantity}</td>
+                    <td>${trans.user}</td>
+                `;
+                
+                tableBody.appendChild(row);
+            });
+        }
+
+        // Remplir le tableau d'historique complet
+        function populateHistoryFullTable() {
+            const tableBody = document.querySelector('#history-full-table');
+            tableBody.innerHTML = '';
+            
+            mockData.transactions.forEach(trans => {
+                const row = document.createElement('tr');
+                row.innerHTML = `
+                    <td>${trans.timestamp}</td>
+                    <td>${trans.medicament}</td>
+                    <td>${trans.lot}</td>
+                    <td>${trans.quantity}</td>
+                    <td>${trans.user}</td>
+                `;
+                
+                tableBody.appendChild(row);
+            });
+        }
+
+        // Remplir le tableau des utilisateurs
+        function populateUsersTable() {
+            const tableBody = document.querySelector('#users-table');
+            tableBody.innerHTML = '';
+            
+            mockData.users.forEach(user => {
+                const row = document.createElement('tr');
+                row.innerHTML = `
+                    <td>${user.prenom} ${user.nom}</td>
+                    <td>${user.email}</td>
+                    <td><span class="badge bg-secondary">${roles[user.role].name}</span></td>
+                    <td>${formatDate(user.date_inscription)}</td>
+                    <td><span class="badge bg-${user.actif ? 'success' : 'danger'}">${user.actif ? 'Actif' : 'Inactif'}</span></td>
+                    <td>
+                        <button class="btn btn-sm btn-outline-primary">
+                            <i class="fas fa-edit"></i>
+                        </button>
+                        <button class="btn btn-sm btn-outline-danger">
+                            <i class="fas fa-trash"></i>
+                        </button>
+                    </td>
+                `;
+                
+                tableBody.appendChild(row);
+            });
+        }
+
+        // Mettre à jour les compteurs d'alertes
+        function updateAlertCounts() {
+            let critical = 0, warning = 0, normal = 0;
+            
+            mockData.medicaments.forEach(med => {
+                const status = getExpiryStatus(med.expiry);
+                if (status.class === 'rouge') critical++;
+                else if (status.class === 'orange') warning++;
+                else normal++;
+            });
+            
+            document.getElementById('critical-count').textContent = critical;
+            document.getElementById('warning-count').textContent = warning;
+            document.getElementById('normal-count').textContent = normal;
+            document.getElementById('notification-count').textContent = mockData.notifications.filter(n => !n.read).length;
+            
+            // Mettre à jour le message d'alerte
+            const alertMessage = document.getElementById('alert-message');
+            if (critical > 0) {
+                alertMessage.textContent = `${critical} médicament(s) nécessite(nt) une attention immédiate!`;
+            } else if (warning > 0) {
+                alertMessage.textContent = `${warning} médicament(s) approche(nt) de sa date de péremption`;
+            } else {
+                alertMessage.textContent = "Tous les médicaments sont en bon état";
+            }
+        }
+
+        // Vérifier les médicaments à expiration et créer des notifications
+        function checkExpiryNotifications() {
+            const now = new Date();
+            mockData.medicaments.forEach(med => {
+                const expiryDate = new Date(med.expiry);
+                const diffTime = expiryDate - now;
+                const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
+                
+                if (diffDays < 150 && !mockData.notifications.some(n => n.message.includes(med.lot))) {
+                    mockData.notifications.push({
+                        id: mockData.notifications.length + 1,
+                        message: `${med.nom} (Lot: ${med.lot}) arrive à expiration dans moins de 5 mois`,
+                        type: "warning",
+                        read: false,
+                        timestamp: new Date().toLocaleString('fr-FR')
+                    });
+                } else if (diffDays < 240 && !mockData.notifications.some(n => n.message.includes(med.lot))) {
+                    mockData.notifications.push({
+                        id: mockData.notifications.length + 1,
+                        message: `${med.nom} (Lot: ${med.lot}) arrive à expiration dans moins de 8 mois`,
+                        type: "info",
+                        read: false,
+                        timestamp: new Date().toLocaleString('fr-FR')
+                    });
+                }
+            });
+            
+            updateAlertCounts();
+        }
+
+        // Déterminer le statut de péremption
+        function getExpiryStatus(expiryDate) {
+            const today = new Date();
+            const expiry = new Date(expiryDate);
+            const diffTime = expiry - today;
+            const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
+            
+            if (diffDays < 150) { // Moins de 5 mois
+                return { class: 'rouge', color: 'danger', text: 'Péremption imminente' };
+            } else if (diffDays < 240) { // Moins de 8 mois
+                return { class: 'orange', color: 'warning', text: 'Péremption proche' };
+            } else {
+                return { class: 'vert', color: 'success', text: 'Bon état' };
+            }
+        }
+
+        // Formater une date
+        function formatDate(dateString) {
+            const date = new Date(dateString);
+            return date.toLocaleDateString('fr-FR');
+        }
+
+        // Générer un QR code
+        function generateQRCode(data) {
+            // En production, on utiliserait une bibliothèque pour générer un vrai QR code
+            // Pour cette démo, nous allons simuler un QR code avec une URL d'image factice
+            return `https://api.qrserver.com/v1/create-qr-code/?size=100x100&data=${encodeURIComponent(data)}`;
+        }
+
+        // Démarrer le scan QR code
+        function startScan() {
+            const video = document.getElementById('video');
+            const videoContainer = document.getElementById('video-container');
+            const scanInstructions = document.getElementById('scan-instructions');
+            
+            // Afficher le flux vidéo
+            videoContainer.style.display = 'block';
+            scanInstructions.style.display = 'none';
+            
+            // Accéder à la caméra
+            navigator.mediaDevices.getUserMedia({ video: { facingMode: "environment" } })
+                .then(function(stream) {
+                    videoStream = stream;
+                    video.srcObject = stream;
+                    video.setAttribute("playsinline", true);
+                    video.play();
+                    requestAnimationFrame(tick);
+                })
+                .catch(function(err) {
+                    console.error("Erreur d'accès à la caméra:", err);
+                    showNotification("Impossible d'accéder à la caméra", "error");
+                });
+        }
+
+        // Fonction de traitement du scan
+        function tick() {
+            const video = document.getElementById('video');
+            const scanResult = document.getElementById('scan-result');
+            const scanData = document.getElementById('scan-data');
+            const submitBtn = document.getElementById('scan-submit');
+            
+            if (video.readyState === video.HAVE_ENOUGH_DATA) {
+                const canvas = document.createElement('canvas');
+                canvas.width = video.videoWidth;
+                canvas.height = video.videoHeight;
+                const ctx = canvas.getContext('2d');
+                ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+                
+                const imageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+                const code = jsQR(imageData.data, imageData.width, imageData.height);
+                
+                if (code) {
+                    // QR code détecté
+                    scanResult.classList.remove('d-none');
+                    scanData.textContent = code.data;
+                    
+                    // Arrêter le scan
+                    stopScan();
+                    
+                    // Trouver le médicament correspondant
+                    const medicament = mockData.medicaments.find(m => m.qrCode === code.data);
+                    if (medicament) {
+                        currentScanResult = medicament;
+                        document.getElementById('scan-medicament').value = medicament.nom;
+                        document.getElementById('scan-lot').value = medicament.lot;
+                        submitBtn.disabled = false;
+                        
+                        showNotification(`Médicament "${medicament.nom}" scanné avec succès`, 'success');
+                    } else {
+                        showNotification('Médicament non trouvé', 'error');
+                    }
+                    
+                    return;
+                }
+            }
+            
+            requestAnimationFrame(tick);
+        }
+
+        // Traiter le résultat du scan
+        function processScan(e) {
+            e.preventDefault();
+            
+            if (!currentScanResult) return;
+            
+            const quantity = parseInt(document.getElementById('scan-quantity').value);
+            
+            if (quantity > currentScanResult.quantity) {
+                showNotification('Quantité demandée supérieure au stock disponible', 'error');
+                return;
+            }
+            
+            // Mettre à jour le stock
+            currentScanResult.quantity -= quantity;
+            
+            // Ajouter à l'historique
+            mockData.transactions.unshift({
+                id: mockData.transactions.length + 1,
+                medicament: currentScanResult.nom,
+                lot: currentScanResult.lot,
+                quantity: quantity,
+                user: document.getElementById('scan-user').value,
+                timestamp: new Date().toLocaleString('fr-FR')
+            });
+            
+            // Mettre à jour les tableaux
+            populateMedicamentsTable();
+            populateHistoryTable();
+            
+            // Réinitialiser le formulaire
+            document.getElementById('scan-form').reset();
+            document.getElementById('scan-submit').disabled = true;
+            currentScanResult = null;
+            
+            // Fermer le modal si on est sur la page scanner
+            if (currentPage !== 'scanner') {
+                const scanModal = bootstrap.Modal.getInstance(document.getElementById('scanModal'));
+                scanModal.hide();
+            }
+            
+            showNotification('Sortie de médicament enregistrée avec succès', 'success');
+        }
+
+        // Arrêter le scan
+        function stopScan() {
+            if (videoStream) {
+                videoStream.getTracks().forEach(track => track.stop());
+                videoStream = null;
+            }
+        }
+
+        // Ajouter un médicament
+        function addMedicament() {
+            const name = document.getElementById('med-name').value;
+            const code = document.getElementById('med-code').value;
+            const lot = document.getElementById('med-lot').value;
+            const quantity = parseInt(document.getElementById('med-quantity').value);
+            const expiry = document.getElementById('med-expiry').value;
+            
+            // Générer un code QR (simulation)
+            const qrCode = `${code}-${lot}`;
+            
+            // Ajouter le médicament
+            mockData.medicaments.push({
+                id: mockData.medicaments.length + 1,
+                nom: name,
+                code: code,
+                lot: lot,
+                quantity: quantity,
+                expiry: expiry,
+                qrCode: qrCode
+            });
+            
+            // Mettre à jour le tableau
+            populateMedicamentsTable();
+            updateAlertCounts();
+            
+            // Fermer le modal
+            const modal = bootstrap.Modal.getInstance(document.getElementById('addMedicamentModal'));
+            modal.hide();
+            
+            // Afficher une notification
+            showNotification('Médicament ajouté avec succès', 'success');
+            
+            // Vérifier les notifications d'expiration
+            checkExpiryNotifications();
+        }
+
+        // Ajouter un utilisateur
+        function addUser() {
+            const firstname = document.getElementById('user-firstname').value;
+            const lastname = document.getElementById('user-lastname').value;
+            const email = document.getElementById('user-email').value;
+            const password = document.getElementById('user-password').value;
+            const role = document.getElementById('user-role').value;
+            
+            // Ajouter l'utilisateur
+            mockData.users.push({
+                id: mockData.users.length + 1,
+                nom: lastname,
+                prenom: firstname,
+                email: email,
+                password: password,
+                role: role,
+                date_inscription: new Date().toISOString().split('T')[0],
+                actif: true
+            });
+            
+            // Mettre à jour le tableau
+            populateUsersTable();
+            
+            // Fermer le modal
+            const modal = bootstrap.Modal.getInstance(document.getElementById('addUserModal'));
+            modal.hide();
+            
+            // Afficher une notification
+            showNotification('Utilisateur ajouté avec succès', 'success');
+        }
+
+        // Afficher une notification
+        function showNotification(message, type = 'info') {
+            const toast = document.querySelector('.toast');
+            const toastTitle = document.getElementById('toast-title');
+            const toastMessage = document.getElementById('toast-message');
+            
+            // Définir le style en fonction du type
+            toast.classList.remove('bg-success', 'bg-danger', 'bg-warning', 'bg-info');
+            switch(type) {
+                case 'success':
+                    toast.classList.add('bg-success', 'text-white');
+                    toastTitle.textContent = 'Succès';
+                    break;
+                case 'error':
+                    toast.classList.add('bg-danger', 'text-white');
+                    toastTitle.textContent = 'Erreur';
+                    break;
+                case 'warning':
+                    toast.classList.add('bg-warning');
+                    toastTitle.textContent = 'Avertissement';
+                    break;
+                default:
+                    toast.classList.add('bg-info', 'text-white');
+                    toastTitle.textContent = 'Information';
+            }
+            
+            // Définir le message
+            toastMessage.textContent = message;
+            
+            // Afficher la notification
+            const bsToast = new bootstrap.Toast(toast);
+            bsToast.show();
+        }
+
+        // Exporter des données
+        document.getElementById('export-btn').addEventListener('click', function() {
+            // Simuler l'export de données
+            const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(mockData.medicaments, null, 2));
+            const downloadAnchorNode = document.createElement('a');
+            downloadAnchorNode.setAttribute("href", dataStr);
+            downloadAnchorNode.setAttribute("download", "medicaments_export.json");
+            document.body.appendChild(downloadAnchorNode);
+            downloadAnchorNode.click();
+            downloadAnchorNode.remove();
+            
+            showNotification("Export des données réussi", "success");
+        });
+
+        // Exporter l'historique
+        document.getElementById('export-history').addEventListener('click', function() {
+            const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(mockData.transactions, null, 2));
+            const downloadAnchorNode = document.createElement('a');
+            downloadAnchorNode.setAttribute("href", dataStr);
+            downloadAnchorNode.setAttribute("download", "historique_export.json");
+            document.body.appendChild(downloadAnchorNode);
+            downloadAnchorNode.click();
+            downloadAnchorNode.remove();
+            
+            showNotification("Export de l'historique réussi", "success");
+        });
+
+        // Exporter les médicaments
+        document.getElementById('export-medicaments').addEventListener('click', function() {
+            const dataStr = "data:text/csv;charset=utf-8," + convertToCSV(mockData.medicaments);
+            const downloadAnchorNode = document.createElement('a');
+            downloadAnchorNode.setAttribute("href", dataStr);
+            downloadAnchorNode.setAttribute("download", "medicaments_export.csv");
+            document.body.appendChild(downloadAnchorNode);
+            downloadAnchorNode.click();
+            downloadAnchorNode.remove();
+            
+            showNotification("Export CSV des médicaments réussi", "success");
+        });
+
+        // Convertir des données en CSV
+        function convertToCSV(objArray) {
+            const array = typeof objArray != 'object' ? JSON.parse(objArray) : objArray;
+            let str = '';
+            
+            // Entête
+            let line = '';
+            for (let index in array[0]) {
+                if (line != '') line += ',';
+                line += index;
+            }
+            str += line + '\r\n';
+            
+            // Données
+            for (let i = 0; i < array.length; i++) {
+                line = '';
+                for (let index in array[i]) {
+                    if (line != '') line += ',';
+                    line += '"' + array[i][index] + '"';
+                }
+                str += line + '\r\n';
+            }
+            
+            return str;
+        }
+    </script>
+</body>
+</html>
+    
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="js/app.js"></script>
+</body>
+</html>
